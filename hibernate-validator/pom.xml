@@ -1,0 +1,123 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>hu.blackbelt.osgi.validator</groupId>
+        <artifactId>parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../parent</relativePath>
+    </parent>
+
+    <artifactId>hibernate-validator</artifactId>
+    <packaging>bundle</packaging>
+
+    <name>OSGI Hibernate validator integration</name>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <configuration>
+                    <instructions>
+                        <Provide-Capability>
+                            osgi.service;objectClass="javax.validation.spi.ValidationProvider";effective:="active",
+                            osgi.service;objectClass="javax.el.ExpressionFactory";effective:="active"
+                        </Provide-Capability>
+                        <!-- For 2.0.1 API
+                                                        javax.validation.valueextraction;version="[2.0,3)",
+                                                        javax.validation.executable;version="[2.0,3)",
+                        -->
+                        <Import-Package>
+                            javax.el;version="[3.0,4)",
+                            javax.validation;version="[2.0,3)",
+                            javax.validation.metadata;version="[2.0,3)",
+                            javax.validation.bootstrap;version="[2.0,3)",
+                            javax.validation.constraints;version="[2.0,3)",
+                            javax.validation.constraintvalidation;version="[2.0,3)",
+                            javax.validation.groups;version="[2.0,3)",
+                            javax.validation.spi;version="[2.0,3)",
+                            org.hibernate.validator;version="[5.0,7)",
+                            org.hibernate.validator.messageinterpolation;version="[5.0,7)",
+                            org.hibernate.validator.internal.util;resolution:=optional,
+                            org.hibernate.validator.internal.metadata.location;resolution:=optional,
+                            org.hibernate.validator.internal.xml.mapping;resolution:=optional,
+                            *
+                        </Import-Package>
+                        <Export-Package></Export-Package>
+
+                        <!-- For Hibernate 6
+                        -->
+                        <Embed-Dependency>hibernate-validator;scope=compile;inline=
+                            org/hibernate/validator/internal/util/logging/*|
+                            org/hibernate/validator/internal/util/CollectionHelper.class|
+                            org/hibernate/validator/internal/metadata/descriptor/ConstraintDescriptorImpl$ConstraintType.class|
+                            org/hibernate/validator/internal/engine/MessageInterpolatorContext.class|
+                            org/hibernate/validator/internal/engine/messageinterpolation/*.class|
+                            org/hibernate/validator/internal/engine/messageinterpolation/**/*.class
+                        </Embed-Dependency>
+
+                    </instructions>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>osgi.core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.service.component.annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.service.metatype.annotations</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.validation</groupId>
+            <artifactId>validation-api</artifactId>
+            <version>${javax-validation-api-version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>${hibernate-validator-version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.el</groupId>
+            <artifactId>javax.el-api</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.glassfish.web</groupId>
+            <artifactId>el-impl</artifactId>
+            <version>2.2</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>hu.blackbelt.osgi.utils</groupId>
+            <artifactId>osgi-test</artifactId>
+            <version>1.0.3</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>hu.blackbelt.osgi.i18n</groupId>
+            <artifactId>i18n-api</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
+    <properties>
+        <hibernate-validator-version>6.0.12.Final</hibernate-validator-version>
+            <javax-validation-api-version>2.0.1.Final</javax-validation-api-version>
+    </properties>
+</project>

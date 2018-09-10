@@ -118,6 +118,6 @@
 
     <properties>
         <hibernate-validator-version>6.0.12.Final</hibernate-validator-version>
-            <javax-validation-api-version>2.0.1.Final</javax-validation-api-version>
+        <javax-validation-api-version>2.0.1.Final</javax-validation-api-version>
     </properties>
 </project>

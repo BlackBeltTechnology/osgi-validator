@@ -22,12 +22,12 @@ import static org.junit.Assert.assertThat;
 import static org.mockito.Mockito.when;
 
 @Slf4j
-public class JudoMessageInterpolatorTest {
+public class MessageInterpolatorTest {
 
     private static Validator validator;
 
     @InjectMocks
-    JudoMessageInterpolator messageInterpolator;
+    MessageInterpolator messageInterpolator;
 
     @Mock
     I18nService i18nService;

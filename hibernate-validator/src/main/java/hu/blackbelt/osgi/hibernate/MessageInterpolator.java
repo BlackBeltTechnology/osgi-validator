@@ -19,7 +19,6 @@ import org.osgi.service.metatype.annotations.Designate;
 import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 
 import javax.el.ExpressionFactory;
-import javax.validation.MessageInterpolator;
 import javax.validation.ValidationException;
 import java.util.List;
 import java.util.Locale;
@@ -28,9 +27,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Component(immediate = true)
-@Designate(ocd = JudoMessageInterpolator.Config.class)
+@Designate(ocd = MessageInterpolator.Config.class)
 @Slf4j
-public class JudoMessageInterpolator implements MessageInterpolator {
+public class MessageInterpolator implements javax.validation.MessageInterpolator {
 
     @ObjectClassDefinition
     public @interface Config {

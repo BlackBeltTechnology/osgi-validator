@@ -3,9 +3,9 @@
 
     <parent>
         <groupId>hu.blackbelt.osgi.validator</groupId>
-        <artifactId>parent</artifactId>
+        <artifactId>hu.blackbelt.osgi.validator.parent</artifactId>
         <version>1.0.0-SNAPSHOT</version>
-        <relativePath>../parent</relativePath>
+        <relativePath>../</relativePath>
     </parent>
 
     <artifactId>hibernate-validator</artifactId>
@@ -112,7 +112,7 @@
         <dependency>
             <groupId>hu.blackbelt.osgi.i18n</groupId>
             <artifactId>i18n-api</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>${osgi-i18n-version}</version>
         </dependency>
     </dependencies>
 

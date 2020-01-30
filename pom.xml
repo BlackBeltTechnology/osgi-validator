@@ -43,6 +43,14 @@
         <system>GitHub Issues</system>
     </issueManagement>
 
+    <licenses>
+        <license>
+            <name>The Apache Software License, Version 2.0</name>
+            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <properties>
         <project-shortname>osgi-validator</project-shortname>
         <project-repositoryId>BlackBeltTechnology/osgi-validator</project-repositoryId>

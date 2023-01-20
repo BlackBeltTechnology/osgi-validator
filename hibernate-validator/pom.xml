@@ -5,7 +5,6 @@
         <groupId>hu.blackbelt.osgi.validator</groupId>
         <artifactId>hu.blackbelt.osgi.validator.parent</artifactId>
         <version>${revision}</version>
-        <relativePath>../</relativePath>
     </parent>
 
     <artifactId>hibernate-validator</artifactId>

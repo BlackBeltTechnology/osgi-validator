@@ -1,78 +1,52 @@
-name: java CI with maven
+name: Build project
 
 on:
   push:
     branches: [ develop ]
   pull_request:
     branches: [ develop, master, increment/*, release/* ]
+  workflow_dispatch:
 
 jobs:
   build:
-    name: Build, test and deploy artifacts
+    name: ⏳ Build, test and deploy artifacts
     runs-on: judong
     timeout-minutes: 30
     env:
       SIGN_KEY_ID: ${{ secrets.GPG_KEYNAME }}
       SIGN_KEY_PASS: ${{ secrets.GPG_PASSPHRASE }}
       SIGN_KEY: ${{ secrets.GPG_SECRET_KEYS }}
+    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
-      - name: Dump GitHub context
-        env:
-          GITHUB_CONTEXT: ${{ toJson(github) }}
-        run: echo "$GITHUB_CONTEXT"
-
-      - name: Checkout repository
-        uses: actions/checkout@v2
+      - name: ⬇️ Checkout repository
+        uses: actions/checkout@v3
         with:
           fetch-depth: 2
-
-      - name: Project context
+        
+      - name: 🛠 Project context
         id: context
-        uses: zero88/gh-project-context@v1.1
+        uses: zero88/gh-project-context@v1.2
 
-      - name: Print git references
-        run: |-
-          echo "Ref: ${{ github.ref }}"
-          echo "Head ref: ${{ github.head_ref }}"
-          echo "Base ref: ${{ github.base_ref }}"
-
-      - name: Set up JDK 11
-        uses: actions/setup-java@v2
+      - name: 🛠 Set up JDK 17
+        uses: actions/setup-java@v3
         with:
-          java-version: '11'
+          java-version: '17'
           distribution: 'zulu'
 
-      - name: Get the current PR number
+      - name: 🔢 Get the current PR number
         uses: jwalton/gh-find-current-pr@v1
         id: current-pr
         with:
           state: open
 
-      - name: Calculate version number
-        id: version
-        run: |-
-          POM_VERSION=$(./mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dtycho.mode=maven -DskipModules=true -Dexpression=project.version -q -DforceStdout)
-          if [[ "${{ github.base_ref }}" == "master" ]]; then
-            BASE_VERSION=${POM_VERSION}
-            VERSION_NUMBER=${BASE_VERSION}            
-          else
-            BASE_VERSION=$(echo "${POM_VERSION}" | cut -d'-' -f 1)
-            TAG_NAME=$(echo "${{ steps.context.outputs.branch }}" | cut -d ' ' -f2 | tr '#\/\.-' '_')
-            VERSION_NUMBER=${BASE_VERSION}.$(date +%Y%m%d_%H%M%S)_${{ steps.context.outputs.shortCommitId }}_${TAG_NAME//[(\)]}
-          fi
-          echo "Version from POM: ${POM_VERSION}"
-          echo "Base version from POM: ${BASE_VERSION}"
-          echo "Building version: ${VERSION_NUMBER}"
-          echo "::set-output name=version::${VERSION_NUMBER}"
-
-      - name: Remove settings.xml
+      - name: 🧹 Remove settings.xml
         run: rm $HOME/.m2/settings.xml || true
-
-      - name: Setup maven settings.xml
-        uses: whelk-io/maven-settings-xml-action@v20
+          
+      - name: 🛠️ Setup maven settings.xml
+        uses: whelk-io/maven-settings-xml-action@v21
         with:
           servers: >
             [
@@ -85,8 +59,14 @@ jobs:
                     "id": "judong-nexus-distribution",
                     "username": "${{ secrets.JUDONG_NEXUS_USERNAME }}",
                     "password": "${{ secrets.JUDONG_NEXUS_PASSWORD }}"
+                },
+                {
+                    "id": "ossrh",
+                    "username": "${{ secrets.SONATYPE_USERNAME }}",
+                    "password": "${{ secrets.SONATYPE_PASSWORD }}"
                 }
             ]
+
           mirrors: >
             [
                 {
@@ -96,8 +76,32 @@ jobs:
                  }
             ]
 
+      - name: 🔢 Calculate version number
+        id: version
+        run: |-
+          POM_VERSION=$(./mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dtycho.mode=maven -DskipModules=true -Dexpression=project.version -q -DforceStdout)
+          if [[ "${POM_VERSION}" == *-SNAPSHOT ]]; then
+            BASE_VERSION=$(echo "${POM_VERSION}" | cut -d'-' -f 1)
+          else
+            BASE_VERSION=${POM_VERSION}
+          fi
+          if [[ "${{ github.base_ref }}" == "master" ]]; then
+            VERSION_NUMBER=${BASE_VERSION}
+          else
+            TAG_NAME=$(echo "${{ steps.context.outputs.branch }}" | cut -d ' ' -f2 | tr '#\/\.-' '_')
+            VERSION_NUMBER=${BASE_VERSION}.$(date +%Y%m%d_%H%M%S)_${{ steps.context.outputs.shortCommitId }}_${TAG_NAME//[(\)]}
+          fi
+          echo "Version from POM: ${POM_VERSION}"
+          echo "Base version from POM: ${BASE_VERSION}"
+          echo "Building version: ${VERSION_NUMBER}"
+          echo "version=${VERSION_NUMBER}" >> $GITHUB_OUTPUT
+
+##########################
+# MAVEN BUILD START
+##########################
+
       # Phase 1 - Build and deploy to judong nexus
-      - name: Build with Maven (build, test)
+      - name: 🔥 Build with Maven (build, test)
         run: |-
           ./mvnw -B -Dstyle.color=always \
           -Drevision=${{ steps.version.outputs.version }} \
@@ -105,19 +109,22 @@ jobs:
           -Prelease-judong \
           deploy
 
-      # For maven central repository release
-      - name: Deploy with Maven (central)
-        if: ${{ always() && contains(github.head_ref, 'release') && job.status == 'success' }}
+      - name: 🔎 Sonar Metrics
+        if: steps.context.outputs.branch == 'develop'
+        continue-on-error: true
         run: |-
           ./mvnw -B -Dstyle.color=always \
-          -Drevision=${{ steps.version.outputs.version }} \
-          -DdeployOnly \
-          -P"release-central,sign-artifacts" \
-          -Dmaven.test.skip=true \
-          deploy
+          -Dsonar.projectKey=osgi-validator \
+          -Dsonar.host.url=https://sonar.judo.technology \
+          -Dsonar.login=${{ secrets.JUDO_SONAR_TOKEN }} \
+          sonar:sonar
 
-      - name: Create version tag
-        uses: actions/github-script@v5
+##########################
+# MAVEN BUILD END
+##########################
+
+      - name: 📌 Create version tag
+        uses: actions/github-script@v6
         with:
           github-token: ${{ secrets.OSS_PAT }}
           script: |
@@ -128,12 +135,12 @@ jobs:
               sha: context.sha
             })
 
-      - name: Tag to trigger PR merge on increment / release branch
+      - name: 📌 Tag to trigger PR merge on increment / release branch
         if: |-
           ${{ always() && 
-          (contains(github.head_ref, 'increment') || contains(github.head_ref, 'release')) && 
+          (startsWith(github.head_ref, 'increment') || startsWith(github.head_ref, 'release')) && 
           job.status == 'success' }}
-        uses: actions/github-script@v5
+        uses: actions/github-script@v6
         with:
           github-token: ${{ secrets.OSS_PAT }}
           script: |
@@ -144,51 +151,49 @@ jobs:
               sha: context.sha
             })
 
-      - name: Tag to trigger release on master / develop branch
+      - name: 🏗️ Build Changelog
+        id: create_changelog
+        uses: mikepenz/release-changelog-builder-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          toTag: v${{ steps.version.outputs.version }}
+
+      - name: 📖 Create release
         if: |-
           ${{ always() && 
-          (contains(github.head_ref, 'develop') || contains(github.ref, 'develop') || 
-            contains(github.head_ref, 'master') || contains(github.ref, 'master')) && 
+          (startsWith(github.head_ref, 'develop') || github.ref == 'refs/heads/develop') && 
           job.status == 'success' }}
-        uses: actions/github-script@v5
+        uses: ncipollo/release-action@v1
         with:
-          github-token: ${{ secrets.OSS_PAT }}
-          script: |
-            github.rest.git.createRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: 'refs/tags/create-release/${{ steps.version.outputs.version }}',
-              sha: context.sha
-            })
+          token: ${{ secrets.GITHUB_TOKEN }}
+          name: v${{ steps.version.outputs.version }}
+          tag: v${{ steps.version.outputs.version }}
+          generateReleaseNotes: false
+          body: ${{steps.create_changelog.outputs.changelog}}
+          draft: false
+          prerelease: true
 
-      - name: Create message
+      - name: 🎤 Create message
         id: message
         if: ${{ always() }}
         run: |-
           if [ "${{ job.status }}" == "success" ]; then
-            message=":check_mark_button: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            message=":white_check_mark: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             message="${message} Version: ${{ steps.version.outputs.version }}"
           fi
           if [ "${{ job.status }}" == "failure" ]; then
-            message=":cross_mark: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
+            message=":x: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
           fi
           if [ "${{ job.status }}" == "canceled" ]; then
-            message=":cross_mark: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
+            message=":x: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
           fi
-          message="${message} Commit: ${{ steps.context.outputs.commitMsg }}"
-          message="${message} User: ${{ github.actor }}"
-          echo "::set-output name=message::${message}"
+          echo "message=${message}" >> $GITHUB_OUTPUT
 
-      - name: Write message to file
-        run: |-
-          echo "${{ steps.message.outputs.message }}"
-          echo "${{ steps.message.outputs.message }}" > build.msg
-
-      - name: Send message to skype
-        uses: Eloco/docker-action-send-skype@v2
+      - name: 📢 Send message to discord
+        uses: sarisia/actions-status-discord@v1
         if: always()
         with:
-          skype_username: ${{ secrets.SKYPE_USERNAME }}
-          skype_password: ${{ secrets.SKYPE_PASSWORD }}
-          skype_ids: 19:0503749da2e44ed9910046678012bdf7@thread.skype
-          send_msg_path: build.msg
+          webhook: ${{ secrets.JUDONG_DISCORD_WEBHOOK }}
+          title: "Github action"
+          description: "${{ steps.message.outputs.message }}"

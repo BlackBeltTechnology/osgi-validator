@@ -95,7 +95,7 @@
         <jgitflow-maven-plugin.version>1.0-m5.1</jgitflow-maven-plugin.version>
         
         <local-deploy.skip>false</local-deploy.skip>
-        <osgi-i18n-version>1.0.0</osgi-i18n-version>
+        <osgi-i18n-version>1.0.1</osgi-i18n-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->

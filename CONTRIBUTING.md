@@ -81,7 +81,7 @@ gitGraph
     commit id: "dev-2"
     branch release/1.0
     commit id: "rc-1"
-    checkout main
+    checkout master
     merge release/1.0 tag: "v1.0"
     checkout develop
     merge release/1.0

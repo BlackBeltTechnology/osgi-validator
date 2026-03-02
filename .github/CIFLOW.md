@@ -33,7 +33,7 @@ gitGraph
     merge feature/JNG-2 id: "merge feat 2"
     branch release/1.0-beta1
     commit id: "stabilize"
-    checkout main
+    checkout master
     merge release/1.0-beta1 tag: "v1.0"
     checkout develop
     merge release/1.0-beta1 id: "merge back"

@@ -21,6 +21,11 @@ Key facts:
 
 - [hibernate-validator/pom.xml](hibernate-validator/pom.xml): OSGi bundle that registers HibernateValidator as a ValidationProvider service and provides i18n-aware MessageInterpolator
 
+## Depends on
+
+- [osgi-i18n](../osgi-i18n): runtime/osgi-i18n
+- [osgi-utils](../osgi-utils): runtime/osgi-utils
+
 ## Optional
 
 - [pom.xml](pom.xml): Parent reactor POM with dependency management, plugin configuration, and build profiles

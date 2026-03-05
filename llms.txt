@@ -23,8 +23,8 @@ Key facts:
 
 ## Depends on
 
-- [osgi-i18n](../osgi-i18n): runtime/osgi-i18n
-- [osgi-utils](../osgi-utils): runtime/osgi-utils
+- [osgi-i18n](../osgi-i18n): Internationalization via JDK dynamic proxies and .properties files
+- [osgi-utils](../osgi-utils): OSGi utility library — lifecycle tracking, config monitoring, ranked services
 
 ## Optional
 

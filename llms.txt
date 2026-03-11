@@ -1,0 +1,32 @@
+# OSGi Validator
+
+> Wraps Hibernate Validator as an OSGi Declarative Services component, exposing `javax.validation.spi.ValidationProvider` as an OSGi service with i18n-aware message interpolation.
+
+Key facts:
+- Java 11, Maven multi-module project (1 functional module)
+- OSGi bundle packaging via Maven Bundle Plugin 5.1.2
+- Hibernate Validator 6.0.12 with selective class embedding for OSGi classloading
+- Integrates with BlackBelt i18n service for localized validation messages
+- Supports EL expressions and parameter expressions in validation messages
+- License: Apache 2.0
+
+## Docs
+
+- [README.md](README.md): Project overview with architecture diagrams and build commands
+- [AGENTS.md](AGENTS.md): Developer guide with directory structure, build commands, and coding conventions
+- [CONTRIBUTING.md](CONTRIBUTING.md): Development setup, build commands, and contribution guidelines
+- [.github/CIFLOW.md](.github/CIFLOW.md): CI/CD workflow documentation with pipeline diagrams
+
+## Modules
+
+- [hibernate-validator/pom.xml](hibernate-validator/pom.xml): OSGi bundle that registers HibernateValidator as a ValidationProvider service and provides i18n-aware MessageInterpolator
+
+## Depends on
+
+- [osgi-i18n](../osgi-i18n): Internationalization via JDK dynamic proxies and .properties files
+- [osgi-utils](../osgi-utils): OSGi utility library — lifecycle tracking, config monitoring, ranked services
+
+## Optional
+
+- [pom.xml](pom.xml): Parent reactor POM with dependency management, plugin configuration, and build profiles
+- [logback-test.xml](logback-test.xml): Logback configuration for test execution
